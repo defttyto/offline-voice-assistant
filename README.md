@@ -4,7 +4,9 @@
 > what the problem was, what I had to take apart to solve it, and what broke along the way.
 
 **What I did:** reverse engineering, the Android app, the speech pipeline, the build system, the update server
+
 **Timeline:** June 2026 → now
+
 **Stack:** Java · Android (system app, accessibility service) · sherpa-onnx · Whisper · Vosk (v1) · tiny BERT classifier · Python (server) · Bash build tooling
 
 | | |
@@ -29,7 +31,7 @@ and have the car do it. Offline, instantly, on stock head units we don't have so
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Wheel button / wake word] --> B[Offline ASR<br/>sherpa-onnx + hotwords]
     B --> C[Rule-based NLU core]
     C -- unsure --> D[Tiny BERT classifier<br/>asks the driver back]
@@ -37,7 +39,6 @@ flowchart LR
     C --> E[Vehicle bridge<br/>factory services]
     E --> F[(Windows · climate · seats<br/>doors · media · navigation)]
     C --> G[Pre-rendered voice clips]
-    H[Update & licence server] -. OTA, per model and brand .-> A
 ```
 
 - **Speech** runs on the head unit: sherpa-onnx with a hot-word list of ~380 domain words,
@@ -46,6 +47,7 @@ flowchart LR
   and when it's not sure, Eva asks instead of guessing. A wrong window opening at 100 km/h is worse than a question.
 - **Actions** go through the car's own internal services, found by reverse engineering (below).
 - **Voice** is a pack of pre-rendered clips, so answers are instant and sound the same with no network.
+- **Updates and licences** come from a small server of my own: over-the-air feeds per car model and brand.
 
 ## What I had to take apart
 
