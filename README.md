@@ -1,5 +1,7 @@
 # Eva — an offline voice assistant built for cars that were never meant to run it
 
+<p align="center"><img src="./assets/hero.svg" width="100%" alt="Eva: the driver says 'open the driver's window' in Russian or Azerbaijani, the head unit recognises it on-device and opens the window"></p>
+
 > **No documentation. No SDK. No source code. Nothing to Google.**
 > Just a closed Android head unit, a decompiler, a car in the parking lot — and the goal of making it
 > obey a driver who speaks Russian or Azerbaijani, fully offline.
@@ -9,15 +11,17 @@
 **Role:** project lead and main engineer — reverse engineering, Android system app, speech pipeline,
 model evaluation, build & release tooling, update server
 
-**Timeline:** June 2026 → now
+**Timeline:** June – November 2026 · **Status:** shipped, running on customer cars
 
 **Stack:** Java · Android system app & accessibility service · sherpa-onnx (streaming zipformer) · Whisper (fine-tuned) ·
 rubert-tiny classifier · ONNX Runtime · apktool / smali · Python · Bash
 
 | | |
 |---|---|
-| 🚗 Car models | **4 in production**, 2 more in progress, plus a port to a second automaker |
-| 🗣 Languages | **Russian + Azerbaijani** (Turkish prototyped) — on-device, no cloud |
+| 🚘 In use | **~500 cars** with an active licence — **450+** used Eva in the last 7 days |
+| 📈 Usage | **22 000+ voice commands** executed on real cars |
+| 🚗 Car models | **5 car models** from one codebase, plus a port to a second automaker |
+| 🗣 Languages | **Russian + Azerbaijani**, Turkish prototyped — all on-device, no cloud |
 | 🧩 Commands | catalogue of **149 car commands**, mapped per model (111–132 per car) |
 | 🏷 Brands | **2 white-label brands** from one source tree — 8 signed APKs per release |
 | 🎙 Voice | **500+ pre-rendered phrases**; on-device TTS benchmarked and rejected |
@@ -33,7 +37,7 @@ Here there was none of that — it's closer to embedded work than to app develop
 
 - **A black box.** The head unit runs a vendor's closed Android build. No SDK, no API reference,
   no headers — the only "documentation" is the factory apps' bytecode.
-- **Every car is different.** Four models, four firmware versions, four ways to open the same window.
+- **Every car is different.** Five models, several firmware versions each, five ways to open the same window.
   What works on one car silently does nothing on the next.
 - **Shared hardware.** The microphone, the steering-wheel button, the audio DSP and the on-screen character
   all belong to the factory software. Eva has to borrow them without breaking anything.
@@ -71,7 +75,7 @@ set temperatures — so I read their bytecode and traced which internal system s
 which arguments and in which order. Every command Eva supports is a call I found, reproduced and
 confirmed on a real car.
 
-**Ask the car itself.** Guessing doesn't scale to four models, so Eva probes the car on start-up: on one
+**Ask the car itself.** Guessing doesn't scale to five models, so Eva probes the car on start-up: on one
 model it walks **2 502 function IDs** and finds that 1 901 are available and 591 are dead ends. That table,
 not my memory, decides what Eva offers on that car.
 
@@ -117,10 +121,14 @@ On the head unit itself the Whisper model loads in 1.2–1.4 s, peaks at ~360 MB
 commands plus a "not a command" class, trained the rules on 80% and kept 20% hidden. On the hidden part
 accuracy went from **68% → 87%**, and false triggers from **44% → 5%**.
 
+<p align="center"><img src="./assets/heldout.svg" width="100%" alt="Held-out phrases: correct commands 68% before, 87% after; false triggers 44% before, 5% after"></p>
+
 **Synthetic benchmarks lie.** A smaller fine-tuned Whisper was 7× faster (48 vs 340 ms) but looked 3× worse
 on synthetic test audio — so it was rejected. Then we tested on the car's real microphone: the tiny
 model got **7/8** commands right, the "better" one **5/8**. Since then, no model is chosen without real
 cabin recordings.
+
+<p align="center"><img src="./assets/synthetic.svg" width="100%" alt="Synthetic audio: tiny model 51% word error rate, larger 17.5%. Real car microphone: tiny 7 of 8 commands, larger 5 of 8"></p>
 
 **The driver was 50× quieter than Eva.** Recordings from one model showed the driver's speech peaking at
 0.0006–0.0012 while Eva's own voice hit 0.058. An absolute silence threshold cut phrases in half;
@@ -157,11 +165,23 @@ switching to a threshold relative to cabin noise fixed it.
 By October there were four diverging copies of the code, one per car model. I merged them into one source
 tree with per-model blocks and a single CLI — `setup · build · verify · test · install · release`.
 
-- **One command builds 2 brands × 4 models.** A gate checks package, signature, model and version and
+- **One command builds every model for both brands.** A gate checks package, signature, model and version and
   refuses to ship if anything is off.
 - **The installer detects the car model itself** — 482 installer test cases.
-- **Over-the-air updates** per model and brand, with a safe mode if a new version starts crashing.
+- **An over-the-air update channel** per model and brand, with a safe mode if a new version starts crashing.
 - **Licences tied to the vehicle**, so reinstalling the app never loses them.
+
+## Results
+
+- **Shipped.** Eva runs on customer cars across five car models and two brands, replacing a factory
+  assistant that couldn't understand its drivers. Today **~500 cars** have an active licence, and **450+** of them
+  used Eva in the last week — **22 000+ commands** executed so far.
+- **Fully offline.** Windows, climate, seats, doors, media and navigation by voice — in Russian or
+  Azerbaijani, with no internet and no cloud account.
+- **Native feel.** The factory steering-wheel button, microphone and on-screen character now work for Eva,
+  so it feels like part of the car, not an add-on.
+- **Portable.** The same speech engine was ported to a second automaker's head unit.
+- **Maintainable.** One codebase and one command to build, test and ship a release for every car.
 
 ## What I'd do differently
 
